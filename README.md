@@ -5,7 +5,8 @@ Mobile browsing app for everyday campus essentials including stationery, snacks,
 ## Current Features
 - Root Stack navigation with Home and Explore native tabs
 - Controlled search bar with clear button and query preview
-- Dynamic `/category/[id]` route with category lookup and invalid ID fallback
+- Dynamic `/category/[id]` route displaying filtered category products
+- Reusable `CategoryCard` and `ProductCard` components with typed props and callbacks
 
 ## Getting Started
 
@@ -15,4 +16,4 @@ npx expo start
 ```
 
 ## Recent Changes
-- Replaced category tap alerts with Expo Router stack navigation to `src/app/category/[id].tsx`.
+- Added typed `Product` catalog in `src/data/products.ts`, `ProductCard` component, category filtering, and product-specific ADD alerts.
