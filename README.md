@@ -3,9 +3,9 @@
 Mobile browsing app for everyday campus essentials including stationery, snacks, study gear, bottles, and room supplies.
 
 ## Current Features
-- CampusStore home screen with branding, tagline, and pickup location header
-- Controlled search bar with clear action and live query preview
-- Data-driven 3-column category grid built with reusable `CategoryCard` components
+- Root Stack navigation with Home and Explore native tabs
+- Controlled search bar with clear button and query preview
+- Dynamic `/category/[id]` route with category lookup and invalid ID fallback
 
 ## Getting Started
 
@@ -15,4 +15,4 @@ npx expo start
 ```
 
 ## Recent Changes
-- Added controlled search state, typed `Category` data model, reusable `CategoryCard`, and category tap alerts.
+- Replaced category tap alerts with Expo Router stack navigation to `src/app/category/[id].tsx`.
