@@ -1,4 +1,8 @@
+import { useState } from 'react';
 import {
+  Alert,
+  Keyboard,
+  Pressable,
   ScrollView,
   StyleSheet,
   Text,
@@ -7,7 +11,20 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import CategoryCard from '@/components/CategoryCard';
+import { categories, type Category } from '@/data/categories';
+
 export default function HomeScreen() {
+  const [searchQuery, setSearchQuery] = useState('');
+
+  const clearSearch = () => {
+    setSearchQuery('');
+  };
+
+  const handleCategoryPress = (category: Category) => {
+    Alert.alert(category.name, `${category.name} catalog is coming soon.`);
+  };
+
   return (
     <SafeAreaView style={styles.container} edges={['top']}>
       <View style={styles.header}>
@@ -38,26 +55,48 @@ export default function HomeScreen() {
             style={styles.searchInput}
             placeholder="Search notebooks, snacks, bottles..."
             placeholderTextColor="#94A3B8"
+            value={searchQuery}
+            onChangeText={setSearchQuery}
+            autoCorrect={false}
+            autoCapitalize="none"
+            returnKeyType="search"
             accessibilityLabel="Search campus essentials"
+            onSubmitEditing={() => Keyboard.dismiss()}
           />
+
+          {searchQuery.length > 0 && (
+            <Pressable
+              onPress={clearSearch}
+              style={styles.clearButton}
+              accessibilityRole="button"
+              accessibilityLabel="Clear search">
+              <Text style={styles.clearText}>✕</Text>
+            </Pressable>
+          )}
         </View>
+
+        {searchQuery.trim().length > 0 && (
+          <Text style={styles.searchPreview}>Searching for: {searchQuery}</Text>
+        )}
       </View>
 
       <ScrollView
         style={styles.scrollView}
         contentContainerStyle={styles.scrollContent}
-        showsVerticalScrollIndicator={false}>
+        showsVerticalScrollIndicator={false}
+        keyboardShouldPersistTaps="handled">
         <View style={styles.categorySection}>
           <Text style={styles.sectionTitle}>Shop by Category</Text>
           <Text style={styles.sectionSubtitle}>
-            Browse stationery, late-night snacks, study gear, bottles, and dorm essentials stocked around campus.
+            Tap a category to explore everyday campus essentials.
           </Text>
 
-          <View style={styles.infoBanner}>
-            <Text style={styles.infoTitle}>Stocked for campus hours</Text>
-            <Text style={styles.infoBody}>
-              Category tiles and product browsing are rolling out next. Check back soon to explore each aisle.
-            </Text>
+          <View style={styles.categoryGrid}>
+            {categories.map((category) => (
+              <View key={category.id} style={styles.categoryWrapper}>
+                <CategoryCard category={category} onPress={handleCategoryPress} />
+              </View>
+            ))}
           </View>
         </View>
       </ScrollView>
@@ -158,6 +197,20 @@ const styles = StyleSheet.create({
     color: '#0F172A',
     paddingVertical: 0,
   },
+  clearButton: {
+    padding: 8,
+    marginLeft: 4,
+  },
+  clearText: {
+    fontSize: 15,
+    fontWeight: '600',
+    color: '#64748B',
+  },
+  searchPreview: {
+    fontSize: 13,
+    color: '#475569',
+    marginTop: 10,
+  },
   scrollView: {
     flex: 1,
   },
@@ -172,30 +225,21 @@ const styles = StyleSheet.create({
     fontSize: 20,
     fontWeight: '700',
     color: '#0F172A',
-    marginBottom: 8,
-  },
-  sectionSubtitle: {
-    fontSize: 14,
-    lineHeight: 20,
-    color: '#475569',
-    marginBottom: 18,
-  },
-  infoBanner: {
-    backgroundColor: '#EFF6FF',
-    borderWidth: 1,
-    borderColor: '#BFDBFE',
-    borderRadius: 14,
-    padding: 16,
-  },
-  infoTitle: {
-    fontSize: 15,
-    fontWeight: '700',
-    color: '#1E3A8A',
     marginBottom: 4,
   },
-  infoBody: {
+  sectionSubtitle: {
     fontSize: 13,
-    lineHeight: 19,
-    color: '#334155',
+    color: '#64748B',
+    marginBottom: 16,
+  },
+  categoryGrid: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    rowGap: 18,
+    marginHorizontal: -6,
+  },
+  categoryWrapper: {
+    width: '33.3333%',
+    paddingHorizontal: 6,
   },
 });

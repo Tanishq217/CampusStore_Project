@@ -4,8 +4,8 @@ Mobile browsing app for everyday campus essentials including stationery, snacks,
 
 ## Current Features
 - CampusStore home screen with branding, tagline, and pickup location header
-- Search input bar for campus items
-- Scrollable "Shop by Category" overview section
+- Controlled search bar with clear action and live query preview
+- Data-driven 3-column category grid built with reusable `CategoryCard` components
 
 ## Getting Started
 
@@ -15,4 +15,4 @@ npx expo start
 ```
 
 ## Recent Changes
-- Initialized the CampusStore Expo Router project and built the home screen layout.
+- Added controlled search state, typed `Category` data model, reusable `CategoryCard`, and category tap alerts.
