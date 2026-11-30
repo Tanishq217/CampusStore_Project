@@ -1,5 +1,6 @@
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
-import { Alert, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { StatusBar } from 'expo-status-bar';
+import { Alert, FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import ProductCard from '@/components/ProductCard';
@@ -22,28 +23,41 @@ export default function CategoryScreen() {
 
   return (
     <SafeAreaView style={styles.container} edges={['bottom']}>
+      <StatusBar style="light" />
       <Stack.Screen options={{ title: category?.name ?? 'Category' }} />
 
       {category ? (
-        <ScrollView
-          style={styles.scrollView}
-          contentContainerStyle={styles.scrollContent}
-          showsVerticalScrollIndicator={false}>
-          <View style={styles.headerBlock}>
-            <Text style={styles.categoryTitle}>{category.name}</Text>
-            <Text style={styles.countText}>
-              {categoryProducts.length} items available
-            </Text>
-          </View>
-
-          <View style={styles.grid}>
-            {categoryProducts.map((product) => (
-              <View key={product.id} style={styles.cardWrapper}>
-                <ProductCard product={product} onAdd={handleAdd} />
-              </View>
-            ))}
-          </View>
-        </ScrollView>
+        <FlatList
+          data={categoryProducts}
+          keyExtractor={(item) => item.id}
+          numColumns={2}
+          columnWrapperStyle={styles.row}
+          contentContainerStyle={styles.listContent}
+          contentInsetAdjustmentBehavior="automatic"
+          showsVerticalScrollIndicator={false}
+          ListHeaderComponent={
+            <View style={styles.headerBlock}>
+              <Text style={styles.categoryTitle}>{category.name}</Text>
+              <Text style={styles.countText}>
+                {categoryProducts.length}{' '}
+                {categoryProducts.length === 1 ? 'item' : 'items'} available
+              </Text>
+            </View>
+          }
+          renderItem={({ item }) => (
+            <View style={styles.productWrapper}>
+              <ProductCard product={item} onAdd={handleAdd} />
+            </View>
+          )}
+          ListEmptyComponent={
+            <View style={styles.emptyBox}>
+              <Text style={styles.emptyTitle}>No products available yet</Text>
+              <Text style={styles.emptySubtitle}>
+                Nothing is stocked in {category.name} right now. Check back soon or explore another aisle.
+              </Text>
+            </View>
+          }
+        />
       ) : (
         <View style={styles.notFoundBox}>
           <Text style={styles.notFoundTitle}>Category not found</Text>
@@ -68,13 +82,11 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: '#F8FAFC',
   },
-  scrollView: {
-    flex: 1,
-  },
-  scrollContent: {
+  listContent: {
     paddingHorizontal: 16,
     paddingTop: 18,
     paddingBottom: 28,
+    flexGrow: 1,
   },
   headerBlock: {
     marginBottom: 16,
@@ -89,15 +101,34 @@ const styles = StyleSheet.create({
     color: '#64748B',
     marginTop: 4,
   },
-  grid: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
+  row: {
     marginHorizontal: -6,
-    rowGap: 12,
+    marginBottom: 12,
   },
-  cardWrapper: {
+  productWrapper: {
     width: '50%',
     paddingHorizontal: 6,
+  },
+  emptyBox: {
+    backgroundColor: '#FFFFFF',
+    borderWidth: 1,
+    borderColor: '#E2E8F0',
+    borderRadius: 14,
+    padding: 24,
+    alignItems: 'center',
+    marginTop: 12,
+  },
+  emptyTitle: {
+    fontSize: 17,
+    fontWeight: '700',
+    color: '#0F172A',
+    marginBottom: 6,
+  },
+  emptySubtitle: {
+    fontSize: 14,
+    color: '#64748B',
+    textAlign: 'center',
+    lineHeight: 20,
   },
   notFoundBox: {
     flex: 1,

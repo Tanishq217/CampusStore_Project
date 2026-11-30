@@ -30,7 +30,7 @@ export const products: Product[] = [
     name: 'Pastel Highlighter Set',
     price: 140,
     quantity: '4 pcs',
-    image: 'https://images.unsplash.com/photo-1586075010923-2dd4570fb338?w=400',
+    image: 'https://images.unsplash.com/photo-1456735190827-d1262f71b8a3?w=400',
   },
   {
     id: 'prod-4',

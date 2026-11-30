@@ -1,12 +1,6 @@
 # CampusStore
 
-Mobile browsing app for everyday campus essentials including stationery, snacks, study gear, bottles, and room supplies.
-
-## Current Features
-- Root Stack navigation with Home and Explore native tabs
-- Controlled search bar with clear button and query preview
-- Dynamic `/category/[id]` route displaying filtered category products
-- Reusable `CategoryCard` and `ProductCard` components with typed props and callbacks
+CampusStore is a React Native mobile browsing app built with Expo and Expo Router for everyday campus essentials: stationery, snacks, study gear, bottles and mugs, room supplies, and coffee & drinks.
 
 ## Getting Started
 
@@ -15,5 +9,95 @@ npm install
 npx expo start
 ```
 
+Type-check the project:
+
+```bash
+npx tsc --noEmit
+```
+
+## Navigation Flow
+
+```text
+Root Stack (src/app/_layout.tsx)
+├── (tabs) (src/app/(tabs)/_layout.tsx)
+│   ├── Home (src/app/(tabs)/index.tsx)
+│   │   └── Tap CategoryCard -> router.push('/category/[id]', { id })
+│   └── Explore (src/app/(tabs)/explore.tsx)
+└── category/[id] (src/app/category/[id].tsx)
+    ├── Valid ID + items -> Two-column FlatList of ProductCard items
+    ├── Valid ID + 0 items -> ListEmptyComponent placeholder message
+    └── Unknown ID -> "Category not found" screen with Back to Home action
+```
+
+## Folder Structure
+
+```text
+src/
+  app/
+    _layout.tsx
+    (tabs)/
+      _layout.tsx
+      index.tsx
+      explore.tsx
+    category/
+      [id].tsx
+  components/
+    CategoryCard.tsx
+    ProductCard.tsx
+    app-tabs.tsx
+    app-tabs.web.tsx
+  data/
+    categories.ts
+    products.ts
+```
+
+## TypeScript Models
+
+`src/data/categories.ts`
+
+```ts
+export type Category = {
+  id: string;
+  name: string;
+  image: string;
+};
+```
+
+`src/data/products.ts`
+
+```ts
+export type Product = {
+  id: string;
+  categoryId: string;
+  name: string;
+  price: number;
+  quantity: string;
+  image: string;
+};
+```
+
+## Test Scenarios
+
+| Scenario | Steps | Expected Outcome |
+|---|---|---|
+| Home search preview | Type `"notebook"` in the Home search bar, then tap `✕` | `"Searching for: notebook"` preview appears while typing; tapping `✕` clears the input and hides the preview |
+| Tab switching | Switch between **Home** and **Explore** tabs | Both tabs render with safe-area headers and preserve layout |
+| Category navigation | Tap each of the 6 category cards on Home | Opens `/category/[id]` in the root Stack with the matching header title and Back button |
+| Two-column product grid | Open **Stationery** (`id: "1"`) or **Bottles & Mugs** (`id: "4"`) | Displays only products whose `categoryId` matches `id` in a 2-column `FlatList` with `ListHeaderComponent` count |
+| ADD button action | Tap `ADD` on any `ProductCard` | Shows a product-specific alert (`Cart functionality for <name> is coming soon!`) |
+| Valid empty category | Filter `categoryProducts` to `[]` on a valid category ID | Renders `ListEmptyComponent` (`No products available yet`) while preserving the category header |
+| Unknown category ID | Navigate to `/category/999` | Renders the distinct `Category not found` view with a **Back to Home** button and fallback `Category` title |
+
+## Screenshots
+
+| Home | Category Products | Explore |
+|---|---|---|
+| ![Home screen](docs/screenshots/home.png) | ![Category products](docs/screenshots/category-products.png) | ![Explore tab](docs/screenshots/explore.png) |
+
+| Empty Category State | Unknown Category Route |
+|---|---|
+| ![Empty category](docs/screenshots/empty-category.png) | ![Category not found](docs/screenshots/not-found.png) |
+
 ## Recent Changes
-- Added typed `Product` catalog in `src/data/products.ts`, `ProductCard` component, category filtering, and product-specific ADD alerts.
+- Replaced the category `ScrollView` + `.map()` list with a 2-column `FlatList` using `keyExtractor`, `columnWrapperStyle`, `ListHeaderComponent`, and `ListEmptyComponent`.
+- Polished Stack navigation header contrast, `FlatList` inset alignment, and `README.md` documentation with verified simulator screenshots.

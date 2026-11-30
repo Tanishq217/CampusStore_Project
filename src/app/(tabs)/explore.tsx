@@ -1,9 +1,11 @@
+import { StatusBar } from 'expo-status-bar';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 export default function ExploreScreen() {
   return (
     <SafeAreaView style={styles.container} edges={['top']}>
+      <StatusBar style="light" />
       <View style={styles.header}>
         <Text style={styles.brand}>CAMPUSSTORE</Text>
         <Text style={styles.title}>Campus Pickup & Info</Text>
@@ -42,7 +44,7 @@ export default function ExploreScreen() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#F8FAFC',
+    backgroundColor: '#1E3A8A',
   },
   header: {
     backgroundColor: '#1E3A8A',
@@ -69,6 +71,7 @@ const styles = StyleSheet.create({
   },
   scrollView: {
     flex: 1,
+    backgroundColor: '#F8FAFC',
   },
   content: {
     padding: 20,

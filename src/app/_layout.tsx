@@ -12,7 +12,9 @@ export default function RootLayout() {
       <Stack
         screenOptions={{
           headerBackTitle: 'Home',
-          headerTintColor: '#1E3A8A',
+          headerStyle: { backgroundColor: '#1E3A8A' },
+          headerTintColor: '#FFFFFF',
+          headerTitleStyle: { fontWeight: '700', color: '#FFFFFF' },
         }}>
         <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
       </Stack>
