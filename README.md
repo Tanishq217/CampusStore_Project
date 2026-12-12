@@ -1,37 +1,61 @@
 # CampusStore
 
-CampusStore is a React Native mobile browsing app built with Expo and Expo Router for everyday campus essentials: stationery, snacks, study gear, bottles and mugs, room supplies, and coffee & drinks.
+CampusStore is a React Native mobile browsing app built with Expo, Expo Router, and Supabase for everyday campus essentials: stationery, snacks, study gear, bottles and mugs, room supplies, and coffee & drinks.
 
 ## Getting Started
 
+1. Install dependencies:
+
 ```bash
 npm install
-npx expo start
 ```
 
-Type-check the project:
+2. Create a local `.env` from `.env.example` and add your Supabase project URL and publishable key:
+
+```env
+EXPO_PUBLIC_SUPABASE_URL=
+EXPO_PUBLIC_SUPABASE_KEY=
+```
+
+3. Provision the Supabase backend by running the scripts in `database/` inside your project's SQL Editor in order:
+   - `database/schema.sql`
+   - `database/seed.sql`
+   - `database/permissions.sql`
+
+4. Start Expo and type-check:
 
 ```bash
 npx tsc --noEmit
+npx expo start -c
 ```
 
-## Navigation Flow
+## Architecture & Navigation Flow
 
 ```text
-Root Stack (src/app/_layout.tsx)
-├── (tabs) (src/app/(tabs)/_layout.tsx)
-│   ├── Home (src/app/(tabs)/index.tsx)
-│   │   └── Tap CategoryCard -> router.push('/category/[id]', { id })
-│   └── Explore (src/app/(tabs)/explore.tsx)
-└── category/[id] (src/app/category/[id].tsx)
-    ├── Valid ID + items -> Two-column FlatList of ProductCard items
-    ├── Valid ID + 0 items -> ListEmptyComponent placeholder message
-    └── Unknown ID -> "Category not found" screen with Back to Home action
+Supabase PostgreSQL (public.category & public.products)
+        │  (HTTPS Data API · SELECT grants + RLS)
+        ▼
+utils/supabase.ts (@supabase/supabase-js client)
+        │
+        ├── Home (src/app/(tabs)/index.tsx)
+        │     └── Fetches category rows -> renders CategoryCard grid -> router.push('/category/[id]', { id })
+        └── Category (src/app/category/[id].tsx)
+              └── Promise.all: category.eq('id', id).maybeSingle() + products.eq('category_id', id)
+                    ├── Valid ID + items -> Two-column FlatList of ProductCard items (odd-row layout spacer)
+                    ├── Valid ID + 0 items -> ListEmptyComponent message
+                    └── Unknown ID -> "Category not found" screen with Back to Home action
 ```
 
 ## Folder Structure
 
 ```text
+database/
+  schema.sql
+  seed.sql
+  queries.sql
+  permissions.sql
+utils/
+  supabase.ts
 src/
   app/
     _layout.tsx
@@ -46,14 +70,17 @@ src/
     ProductCard.tsx
     app-tabs.tsx
     app-tabs.web.tsx
-  data/
-    categories.ts
-    products.ts
+  types/
+    category.ts
+    product.ts
+.env.example
+.gitignore
+README.md
 ```
 
 ## TypeScript Models
 
-`src/data/categories.ts`
+`src/types/category.ts`
 
 ```ts
 export type Category = {
@@ -63,40 +90,20 @@ export type Category = {
 };
 ```
 
-`src/data/products.ts`
+`src/types/product.ts`
 
 ```ts
 export type Product = {
   id: string;
-  categoryId: string;
   name: string;
-  price: number;
-  quantity: string;
   image: string;
+  category_id: string;
+  quantity: string;
+  price: number;
 };
 ```
 
-## Test Scenarios
-
-| Scenario | Steps | Expected Outcome |
-|---|---|---|
-| Home search preview | Type `"notebook"` in the Home search bar, then tap `✕` | `"Searching for: notebook"` preview appears while typing; tapping `✕` clears the input and hides the preview |
-| Tab switching | Switch between **Home** and **Explore** tabs | Both tabs render with safe-area headers and preserve layout |
-| Category navigation | Tap each of the 6 category cards on Home | Opens `/category/[id]` in the root Stack with the matching header title and Back button |
-| Two-column product grid | Open **Stationery** (`id: "1"`) or **Bottles & Mugs** (`id: "4"`) | Displays only products whose `categoryId` matches `id` in a 2-column `FlatList` with `ListHeaderComponent` count |
-| ADD button action | Tap `ADD` on any `ProductCard` | Shows a product-specific alert (`Cart functionality for <name> is coming soon!`) |
-| Valid empty category | Filter `categoryProducts` to `[]` on a valid category ID | Renders `ListEmptyComponent` (`No products available yet`) while preserving the category header |
-| Unknown category ID | Navigate to `/category/999` | Renders the distinct `Category not found` view with a **Back to Home** button and fallback `Category` title |
-
-## Screenshots
-
-| Home | Category Products | Explore |
-|---|---|---|
-| ![Home screen](docs/screenshots/home.png) | ![Category products](docs/screenshots/category-products.png) | ![Explore tab](docs/screenshots/explore.png) |
-
-| Empty Category State | Unknown Category Route |
-|---|---|
-| ![Empty category](docs/screenshots/empty-category.png) | ![Category not found](docs/screenshots/not-found.png) |
+Numeric database IDs and `price` values returned by Supabase are normalized to `string` and `number` respectively before rendering.
 
 ## Database Schema
 
@@ -105,12 +112,11 @@ CampusStore uses a PostgreSQL relational schema in Supabase (`database/schema.sq
 - `public.category`: stores campus aisles (`id` identity primary key, unique non-null `name`, non-null `image`, `created_at` timestamp).
 - `public.products`: stores individual items (`id` identity primary key, non-null `name`, `category_id` foreign key referencing `public.category(id)` with `ON UPDATE CASCADE ON DELETE RESTRICT`, `quantity`, `price` with `CHECK (price >= 0)`, `image`, `stock` with `CHECK (stock >= 0)`, `is_available`, and `created_at`).
 - Each category can have many products, while every product must reference an existing category. Deleting a category that still has linked products is blocked by `ON DELETE RESTRICT`.
-- Row Level Security (RLS) is enabled on both `public.category` and `public.products` with no broad write policies.
 
 ## Seed Data & SQL Queries
 
 - `database/seed.sql` populates 6 campus categories (`Stationery`, `Campus Snacks`, `Study Gear`, `Bottles & Mugs`, `Room Essentials`, `Coffee & Drinks`) and 15 products using `ON CONFLICT (name) DO NOTHING` and `WHERE NOT EXISTS` so a manually inserted Table Editor row (`Stationery`) is never duplicated when running batch seeds.
-- Product counts per category: `Stationery` (3), `Campus Snacks` (3), `Study Gear` (3), `Bottles & Mugs` (2), `Room Essentials` (2), `Coffee & Drinks` (2).
+- Category counts: `Stationery` (3), `Campus Snacks` (3), `Study Gear` (3), `Bottles & Mugs` (2), `Room Essentials` (2), `Coffee & Drinks` (2).
 - `database/queries.sql` covers full table listings, category-filtered reads, case-insensitive search (`ILIKE '%cup%'`), budget filter (`price < 100`) and ascending price sort, category `JOIN`, `LEFT JOIN` + `GROUP BY` product counts, and a targeted `UPDATE ... RETURNING` on `Spiral A4 Notebook`.
 
 ## API Security Model & Verification
@@ -121,27 +127,44 @@ CampusStore separates client access into three distinct layers (`database/permis
 2. **Operation privileges (`GRANT` / `REVOKE`):** Revokes all table privileges from `PUBLIC`, `anon`, and `authenticated`, then grants only `USAGE` on `public` and `SELECT` on `category` and `products`.
 3. **Row-Level Security (`RLS`):** Keeps RLS enabled on both tables with `SELECT` policies (`USING (true)` on `category` and `USING (is_available = true)` on `products`) and no client write policies.
 
-Only the Supabase project URL and publishable key (`apikey` header) are used by client requests. Database passwords and secret/service-role keys bypass RLS and never belong in client code or `.env` templates.
+Only the Supabase project URL and publishable key (`apikey` header) are used by client requests. Database passwords and secret/service-role keys bypass RLS and never belong in client code or `.env` templates. `.env` is excluded via `.gitignore`.
 
 Redacted Data API verification (`<SUPABASE_URL>` and `<SUPABASE_PUBLISHABLE_KEY>`):
 
-- `GET <SUPABASE_URL>/rest/v1/category?select=id,name&order=id.asc` (`apikey: <SUPABASE_PUBLISHABLE_KEY>`) -> `200 OK` (6 categories returned)
+- `GET <SUPABASE_URL>/rest/v1/category?select=id,name&order=id.asc` -> `200 OK` (6 categories returned)
 - `GET <SUPABASE_URL>/rest/v1/products?select=id,name,category_id,price&category_id=eq.1&order=id.asc` -> `200 OK` (3 Stationery products returned)
 - `GET <SUPABASE_URL>/rest/v1/products?select=id,name,price&price=lt.100&order=price.asc` -> `200 OK` (5 products returned sorted ascending: `45.00` to `95.00`)
 - `PATCH <SUPABASE_URL>/rest/v1/products?id=eq.3` (`{"price": 65}`) -> `401 Unauthorized` (`{"code":"42501","message":"permission denied for table products"}`), followed by `GET` confirming `price` remains `65.00`.
 
-## Environment Setup
+## Known Limitations
 
-Copy `.env.example` to `.env` and fill in your Supabase project URL and publishable key:
+- Product and category photos load from external HTTPS URLs; if an external host fails or the device is offline, `CategoryCard` and `ProductCard` render an inline two-letter fallback tile.
+- The search bar displays a query preview and the `ADD` button opens a product-specific placeholder alert; cart state and backend search are outside the current scope.
 
-```env
-EXPO_PUBLIC_SUPABASE_URL=
-EXPO_PUBLIC_SUPABASE_KEY=
-```
+## Test Scenarios
 
-`.env` is gitignored so credentials are never committed.
+| Scenario | Steps | Expected Outcome |
+|---|---|---|
+| Live Home categories | Launch app with valid `.env` | Home fetches 6 categories from Supabase (`id` order) and renders the 3-column `CategoryCard` grid |
+| Missing `.env` config | Clear `EXPO_PUBLIC_SUPABASE_*` variables | Home and Category screens display a readable configuration error without crashing |
+| Home search preview | Type `"notebook"` in the Home search bar, then tap `✕` | `"Searching for: notebook"` preview appears while typing; tapping `✕` clears the input and hides the preview |
+| Tab switching | Switch between **Home** and **Explore** tabs | Both tabs render with safe-area headers and preserve layout |
+| Live category products | Open **Campus Snacks** (`id: "3"`, 3 items) or **Stationery** (`id: "1"`, 3 items) | Fetches category and filtered products via `Promise.all`; displays 2 equal-width cards per row with an invisible layout spacer on odd rows and accurate count (`3 items available`) |
+| ADD button action | Tap `ADD` on any `ProductCard` | Shows a product-specific alert (`Cart functionality for <name> is coming soon!`) |
+| Valid empty category | Open a category with zero available products | Renders `ListEmptyComponent` (`No products available yet`) while preserving the category header |
+| Unknown category ID | Navigate to `/category/999` | Renders the distinct `Category not found` view with a **Back to Home** button and fallback `Category` title |
+
+## Screenshots
+
+| Home (Live Categories) | Category Products (Odd-Count Grid) | Explore |
+|---|---|---|
+| ![Home screen](docs/screenshots/home.png) | ![Category products](docs/screenshots/category-products.png) | ![Explore tab](docs/screenshots/explore.png) |
+
+| Empty Category State | Unknown Category Route |
+|---|---|
+| ![Empty category](docs/screenshots/empty-category.png) | ![Category not found](docs/screenshots/not-found.png) |
 
 ## Recent Changes
-- Installed `@supabase/supabase-js` and created `utils/supabase.ts` using `EXPO_PUBLIC_SUPABASE_URL` and `EXPO_PUBLIC_SUPABASE_KEY`.
-- Moved `Category` into `src/types/category.ts` and updated `HomeScreen` to fetch live categories from Supabase with loading, error, and empty states.
-- Intermediate note: `src/app/category/[id].tsx` temporarily retains local product records aligned with seeded database category IDs (`1, 3, 4, 5, 6, 7`) pending live product migration.
+- Moved `Product` into `src/types/product.ts` using `category_id` and removed all local mock data files (`src/data/`).
+- Updated `src/app/category/[id].tsx` to fetch category details (`maybeSingle`) and filtered products (`eq`) concurrently via `Promise.all`, normalize IDs and prices, distinguish loading/error/empty/not-found states, and keep odd-count two-column cards equal width with a layout-only spacer cell.
+- Updated `README.md` with full architecture, schema, security model, setup instructions, limitations, test scenarios, and live screenshots.
