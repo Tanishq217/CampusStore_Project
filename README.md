@@ -98,6 +98,15 @@ export type Product = {
 |---|---|
 | ![Empty category](docs/screenshots/empty-category.png) | ![Category not found](docs/screenshots/not-found.png) |
 
+## Database Schema
+
+CampusStore uses a PostgreSQL relational schema in Supabase (`database/schema.sql`) with a one-to-many relationship between `public.category` and `public.products`:
+
+- `public.category`: stores campus aisles (`id` identity primary key, unique non-null `name`, non-null `image`, `created_at` timestamp).
+- `public.products`: stores individual items (`id` identity primary key, non-null `name`, `category_id` foreign key referencing `public.category(id)` with `ON UPDATE CASCADE ON DELETE RESTRICT`, `quantity`, `price` with `CHECK (price >= 0)`, `image`, `stock` with `CHECK (stock >= 0)`, `is_available`, and `created_at`).
+- Each category can have many products, while every product must reference an existing category. Deleting a category that still has linked products is blocked by `ON DELETE RESTRICT`.
+- Row Level Security (RLS) is enabled on both `public.category` and `public.products` with no broad write policies.
+
 ## Recent Changes
-- Replaced the category `ScrollView` + `.map()` list with a 2-column `FlatList` using `keyExtractor`, `columnWrapperStyle`, `ListHeaderComponent`, and `ListEmptyComponent`.
-- Polished Stack navigation header contrast, `FlatList` inset alignment, and `README.md` documentation with verified simulator screenshots.
+- Added reproducible PostgreSQL schema (`database/schema.sql`) with constraints, foreign key integrity, and RLS enabled on `category` and `products`.
+- Added `.env` to `.gitignore` ahead of backend integration while keeping the local UI functional.
