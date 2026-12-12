@@ -14,7 +14,7 @@ export const products: Product[] = [
     name: 'Spiral A4 Notebook',
     price: 110,
     quantity: '200 pages',
-    image: 'https://images.unsplash.com/photo-1531346878377-a5be20888e57?w=400',
+    image: 'https://images.unsplash.com/photo-1531346878377-a5be20888e57?w=500',
   },
   {
     id: 'prod-2',
@@ -34,7 +34,7 @@ export const products: Product[] = [
   },
   {
     id: 'prod-4',
-    categoryId: '2',
+    categoryId: '3',
     name: 'Sea Salt Kettle Chips',
     price: 45,
     quantity: '60 g',
@@ -42,7 +42,7 @@ export const products: Product[] = [
   },
   {
     id: 'prod-5',
-    categoryId: '2',
+    categoryId: '3',
     name: 'Roasted Nut Trail Mix',
     price: 160,
     quantity: '150 g',
@@ -50,7 +50,7 @@ export const products: Product[] = [
   },
   {
     id: 'prod-6',
-    categoryId: '2',
+    categoryId: '3',
     name: 'Instant Cup Noodles',
     price: 50,
     quantity: '70 g',
@@ -58,7 +58,7 @@ export const products: Product[] = [
   },
   {
     id: 'prod-7',
-    categoryId: '3',
+    categoryId: '4',
     name: 'Foldable Laptop Stand',
     price: 549,
     quantity: '1 unit',
@@ -66,7 +66,7 @@ export const products: Product[] = [
   },
   {
     id: 'prod-8',
-    categoryId: '3',
+    categoryId: '4',
     name: 'USB-C Braided Cable',
     price: 249,
     quantity: '1.5 m',
@@ -74,7 +74,7 @@ export const products: Product[] = [
   },
   {
     id: 'prod-9',
-    categoryId: '3',
+    categoryId: '4',
     name: 'Ruled Study Pad',
     price: 85,
     quantity: '120 pages',
@@ -82,7 +82,7 @@ export const products: Product[] = [
   },
   {
     id: 'prod-10',
-    categoryId: '4',
+    categoryId: '5',
     name: 'Insulated Steel Flask',
     price: 499,
     quantity: '750 ml',
@@ -90,7 +90,7 @@ export const products: Product[] = [
   },
   {
     id: 'prod-11',
-    categoryId: '4',
+    categoryId: '5',
     name: 'Ceramic Campus Mug',
     price: 220,
     quantity: '350 ml',
@@ -98,7 +98,7 @@ export const products: Product[] = [
   },
   {
     id: 'prod-12',
-    categoryId: '5',
+    categoryId: '6',
     name: 'Rechargeable Desk Lamp',
     price: 699,
     quantity: '1 unit',
@@ -106,7 +106,7 @@ export const products: Product[] = [
   },
   {
     id: 'prod-13',
-    categoryId: '5',
+    categoryId: '6',
     name: 'Cotton Hand Towel',
     price: 180,
     quantity: '2 pcs',
@@ -114,7 +114,7 @@ export const products: Product[] = [
   },
   {
     id: 'prod-14',
-    categoryId: '6',
+    categoryId: '7',
     name: 'Cold Brew Coffee Can',
     price: 95,
     quantity: '250 ml',
@@ -122,7 +122,7 @@ export const products: Product[] = [
   },
   {
     id: 'prod-15',
-    categoryId: '6',
+    categoryId: '7',
     name: 'Classic Masala Chai',
     price: 130,
     quantity: '10 sachets',

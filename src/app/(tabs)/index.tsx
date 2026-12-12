@@ -1,7 +1,8 @@
 import { useRouter } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import {
+  ActivityIndicator,
   Keyboard,
   Pressable,
   ScrollView,
@@ -13,11 +14,50 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import CategoryCard from '@/components/CategoryCard';
-import { categories, type Category } from '@/data/categories';
+import type { Category } from '@/types/category';
+import { supabase } from '../../../utils/supabase';
 
 export default function HomeScreen() {
   const router = useRouter();
   const [searchQuery, setSearchQuery] = useState('');
+  const [categoryList, setCategoryList] = useState<Category[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
+
+  useEffect(() => {
+    if (!supabase) {
+      setError('Supabase is not configured. Check your .env file.');
+      setLoading(false);
+      return;
+    }
+
+    let active = true;
+
+    supabase
+      .from('category')
+      .select('id,name,image')
+      .order('id', { ascending: true })
+      .then(({ data, error: fetchError }) => {
+        if (!active) return;
+
+        if (fetchError) {
+          setError(fetchError.message);
+        } else {
+          setCategoryList(
+            (data ?? []).map((item) => ({
+              ...item,
+              id: String(item.id),
+            }))
+          );
+        }
+
+        setLoading(false);
+      });
+
+    return () => {
+      active = false;
+    };
+  }, []);
 
   const clearSearch = () => {
     setSearchQuery('');
@@ -97,13 +137,29 @@ export default function HomeScreen() {
             Tap a category to explore everyday campus essentials.
           </Text>
 
-          <View style={styles.categoryGrid}>
-            {categories.map((category) => (
-              <View key={category.id} style={styles.categoryWrapper}>
-                <CategoryCard category={category} onPress={handleCategoryPress} />
-              </View>
-            ))}
-          </View>
+          {loading ? (
+            <View style={styles.stateBox}>
+              <ActivityIndicator size="small" color="#1E3A8A" />
+              <Text style={styles.stateText}>Loading campus categories...</Text>
+            </View>
+          ) : error ? (
+            <View style={[styles.stateBox, styles.errorBox]}>
+              <Text style={styles.errorTitle}>Could not load categories</Text>
+              <Text style={styles.errorText}>{error}</Text>
+            </View>
+          ) : categoryList.length === 0 ? (
+            <View style={styles.stateBox}>
+              <Text style={styles.stateText}>No categories available right now.</Text>
+            </View>
+          ) : (
+            <View style={styles.categoryGrid}>
+              {categoryList.map((category) => (
+                <View key={category.id} style={styles.categoryWrapper}>
+                  <CategoryCard category={category} onPress={handleCategoryPress} />
+                </View>
+              ))}
+            </View>
+          )}
         </View>
       </ScrollView>
     </SafeAreaView>
@@ -238,6 +294,34 @@ const styles = StyleSheet.create({
     fontSize: 13,
     color: '#64748B',
     marginBottom: 16,
+  },
+  stateBox: {
+    backgroundColor: '#FFFFFF',
+    borderWidth: 1,
+    borderColor: '#E2E8F0',
+    borderRadius: 14,
+    padding: 20,
+    alignItems: 'center',
+    gap: 8,
+  },
+  stateText: {
+    fontSize: 14,
+    color: '#475569',
+    textAlign: 'center',
+  },
+  errorBox: {
+    borderColor: '#FECACA',
+    backgroundColor: '#FEF2F2',
+  },
+  errorTitle: {
+    fontSize: 15,
+    fontWeight: '700',
+    color: '#991B1B',
+  },
+  errorText: {
+    fontSize: 13,
+    color: '#B91C1C',
+    textAlign: 'center',
   },
   categoryGrid: {
     flexDirection: 'row',

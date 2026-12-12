@@ -130,6 +130,18 @@ Redacted Data API verification (`<SUPABASE_URL>` and `<SUPABASE_PUBLISHABLE_KEY>
 - `GET <SUPABASE_URL>/rest/v1/products?select=id,name,price&price=lt.100&order=price.asc` -> `200 OK` (5 products returned sorted ascending: `45.00` to `95.00`)
 - `PATCH <SUPABASE_URL>/rest/v1/products?id=eq.3` (`{"price": 65}`) -> `401 Unauthorized` (`{"code":"42501","message":"permission denied for table products"}`), followed by `GET` confirming `price` remains `65.00`.
 
+## Environment Setup
+
+Copy `.env.example` to `.env` and fill in your Supabase project URL and publishable key:
+
+```env
+EXPO_PUBLIC_SUPABASE_URL=
+EXPO_PUBLIC_SUPABASE_KEY=
+```
+
+`.env` is gitignored so credentials are never committed.
+
 ## Recent Changes
-- Added `database/permissions.sql` configuring read-only `SELECT` grants and RLS policies for `anon` and `authenticated`.
-- Verified public Data API reads and denied `PATCH` writes using the publishable key.
+- Installed `@supabase/supabase-js` and created `utils/supabase.ts` using `EXPO_PUBLIC_SUPABASE_URL` and `EXPO_PUBLIC_SUPABASE_KEY`.
+- Moved `Category` into `src/types/category.ts` and updated `HomeScreen` to fetch live categories from Supabase with loading, error, and empty states.
+- Intermediate note: `src/app/category/[id].tsx` temporarily retains local product records aligned with seeded database category IDs (`1, 3, 4, 5, 6, 7`) pending live product migration.
