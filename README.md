@@ -113,5 +113,23 @@ CampusStore uses a PostgreSQL relational schema in Supabase (`database/schema.sq
 - Product counts per category: `Stationery` (3), `Campus Snacks` (3), `Study Gear` (3), `Bottles & Mugs` (2), `Room Essentials` (2), `Coffee & Drinks` (2).
 - `database/queries.sql` covers full table listings, category-filtered reads, case-insensitive search (`ILIKE '%cup%'`), budget filter (`price < 100`) and ascending price sort, category `JOIN`, `LEFT JOIN` + `GROUP BY` product counts, and a targeted `UPDATE ... RETURNING` on `Spiral A4 Notebook`.
 
+## API Security Model & Verification
+
+CampusStore separates client access into three distinct layers (`database/permissions.sql`):
+
+1. **Table exposure (Data API):** Exposes the `public` schema (`category` and `products`) over HTTPS REST endpoints.
+2. **Operation privileges (`GRANT` / `REVOKE`):** Revokes all table privileges from `PUBLIC`, `anon`, and `authenticated`, then grants only `USAGE` on `public` and `SELECT` on `category` and `products`.
+3. **Row-Level Security (`RLS`):** Keeps RLS enabled on both tables with `SELECT` policies (`USING (true)` on `category` and `USING (is_available = true)` on `products`) and no client write policies.
+
+Only the Supabase project URL and publishable key (`apikey` header) are used by client requests. Database passwords and secret/service-role keys bypass RLS and never belong in client code or `.env` templates.
+
+Redacted Data API verification (`<SUPABASE_URL>` and `<SUPABASE_PUBLISHABLE_KEY>`):
+
+- `GET <SUPABASE_URL>/rest/v1/category?select=id,name&order=id.asc` (`apikey: <SUPABASE_PUBLISHABLE_KEY>`) -> `200 OK` (6 categories returned)
+- `GET <SUPABASE_URL>/rest/v1/products?select=id,name,category_id,price&category_id=eq.1&order=id.asc` -> `200 OK` (3 Stationery products returned)
+- `GET <SUPABASE_URL>/rest/v1/products?select=id,name,price&price=lt.100&order=price.asc` -> `200 OK` (5 products returned sorted ascending: `45.00` to `95.00`)
+- `PATCH <SUPABASE_URL>/rest/v1/products?id=eq.3` (`{"price": 65}`) -> `401 Unauthorized` (`{"code":"42501","message":"permission denied for table products"}`), followed by `GET` confirming `price` remains `65.00`.
+
 ## Recent Changes
-- Added idempotent campus catalog seed script (`database/seed.sql`) and verification query suite (`database/queries.sql`).
+- Added `database/permissions.sql` configuring read-only `SELECT` grants and RLS policies for `anon` and `authenticated`.
+- Verified public Data API reads and denied `PATCH` writes using the publishable key.
