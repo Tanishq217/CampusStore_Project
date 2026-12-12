@@ -107,6 +107,11 @@ CampusStore uses a PostgreSQL relational schema in Supabase (`database/schema.sq
 - Each category can have many products, while every product must reference an existing category. Deleting a category that still has linked products is blocked by `ON DELETE RESTRICT`.
 - Row Level Security (RLS) is enabled on both `public.category` and `public.products` with no broad write policies.
 
+## Seed Data & SQL Queries
+
+- `database/seed.sql` populates 6 campus categories (`Stationery`, `Campus Snacks`, `Study Gear`, `Bottles & Mugs`, `Room Essentials`, `Coffee & Drinks`) and 15 products using `ON CONFLICT (name) DO NOTHING` and `WHERE NOT EXISTS` so a manually inserted Table Editor row (`Stationery`) is never duplicated when running batch seeds.
+- Product counts per category: `Stationery` (3), `Campus Snacks` (3), `Study Gear` (3), `Bottles & Mugs` (2), `Room Essentials` (2), `Coffee & Drinks` (2).
+- `database/queries.sql` covers full table listings, category-filtered reads, case-insensitive search (`ILIKE '%cup%'`), budget filter (`price < 100`) and ascending price sort, category `JOIN`, `LEFT JOIN` + `GROUP BY` product counts, and a targeted `UPDATE ... RETURNING` on `Spiral A4 Notebook`.
+
 ## Recent Changes
-- Added reproducible PostgreSQL schema (`database/schema.sql`) with constraints, foreign key integrity, and RLS enabled on `category` and `products`.
-- Added `.env` to `.gitignore` ahead of backend integration while keeping the local UI functional.
+- Added idempotent campus catalog seed script (`database/seed.sql`) and verification query suite (`database/queries.sql`).
