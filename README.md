@@ -165,5 +165,5 @@ Redacted Data API verification (`<SUPABASE_URL>` and `<SUPABASE_PUBLISHABLE_KEY>
 | ![Empty category](docs/screenshots/empty-category.png) | ![Category not found](docs/screenshots/not-found.png) |
 
 ## Recent Changes
-- Derived `totalItems` and `totalAmount` from `cartItems` using `reduce` inside `CartContext` with no duplicated total state.
-- Added `src/components/FloatingCartBar.tsx` and `/cart` placeholder route (`src/app/cart.tsx`), mounted on Home and category screens with reserved bottom padding.
+- Added `removeFromCart` and `clearCart` to `CartContext` and created `src/components/CartItemRow.tsx`.
+- Replaced the `/cart` placeholder with an interactive `FlatList` cart screen featuring line totals, derived footer summary, clear-cart confirmation dialog, and an empty state with `Start Shopping` navigation.
