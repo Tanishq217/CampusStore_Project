@@ -188,5 +188,5 @@ Redacted Data API verification (`<SUPABASE_URL>` and `<SUPABASE_PUBLISHABLE_KEY>
 | Grid & accessibility | Inspect odd (`3`) and even (`2`) product grids and button labels | Equal-width cards, `₹` two-decimal totals, `hitSlop`, and descriptive `accessibilityLabel`s |
 
 ## Recent Changes
-- Hardened `ProductCard` and `CartItemRow` touch targets (`hitSlop={6}`), single-line price layout (`flexShrink: 0`), and functional state invariants across the shopping flow.
-- Documented `CartContext` state shape, action contracts, derived totals, in-memory lifecycle, and regression verification in `README.md`.
+- Added `src/app/signup.tsx` with conditional Sign Up / Sign In modes, controlled inputs, masked password fields, client-side validation (preserving exact password characters), keyboard-aware scrolling, and mode-switch state resets.
+- Wired the Home account button to open `/signup`.

@@ -83,9 +83,16 @@ export default function HomeScreen() {
             <Text style={styles.tagline}>Ready for your next class</Text>
           </View>
 
-          <View style={styles.avatarCircle}>
+          <Pressable
+            style={({ pressed }) => [
+              styles.avatarCircle,
+              pressed && styles.avatarPressed,
+            ]}
+            onPress={() => router.push('/signup')}
+            accessibilityRole="button"
+            accessibilityLabel="Open account">
             <Text style={styles.avatarText}>CS</Text>
-          </View>
+          </Pressable>
         </View>
 
         <View style={styles.locationRow}>
@@ -213,6 +220,9 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     marginLeft: 12,
+  },
+  avatarPressed: {
+    opacity: 0.78,
   },
   avatarText: {
     fontSize: 15,
