@@ -165,5 +165,5 @@ Redacted Data API verification (`<SUPABASE_URL>` and `<SUPABASE_PUBLISHABLE_KEY>
 | ![Empty category](docs/screenshots/empty-category.png) | ![Category not found](docs/screenshots/not-found.png) |
 
 ## Recent Changes
-- Implemented `decrementQuantity` in `CartContext` so decrementing a single unit removes the item from state cleanly and unknown IDs remain a no-op.
-- Updated `ProductCard` to switch from `ADD` to an inline `- / count / +` stepper driven directly by `getProductCount(id)` with accessible button labels.
+- Derived `totalItems` and `totalAmount` from `cartItems` using `reduce` inside `CartContext` with no duplicated total state.
+- Added `src/components/FloatingCartBar.tsx` and `/cart` placeholder route (`src/app/cart.tsx`), mounted on Home and category screens with reserved bottom padding.

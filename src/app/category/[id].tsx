@@ -12,6 +12,7 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import ProductCard from '@/components/ProductCard';
+import FloatingCartBar from '@/components/FloatingCartBar';
 import { useCart } from '@/context/CartContext';
 import type { Category } from '@/types/category';
 import type { Product } from '@/types/product';
@@ -25,7 +26,7 @@ type GridItem = {
 export default function CategoryScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const router = useRouter();
-  const { cartItems, addToCart, decrementQuantity, getProductCount } = useCart();
+  const { totalItems, addToCart, decrementQuantity, getProductCount } = useCart();
 
   const [category, setCategory] = useState<Category | undefined>();
   const [categoryProducts, setCategoryProducts] = useState<Product[]>([]);
@@ -102,8 +103,6 @@ export default function CategoryScreen() {
     gridItems.push({ key: 'empty-column', product: null });
   }
 
-  const totalCount = cartItems.reduce((sum, item) => sum + item.count, 0);
-
   return (
     <SafeAreaView style={styles.container} edges={['bottom', 'left', 'right']}>
       <StatusBar style="light" />
@@ -127,15 +126,15 @@ export default function CategoryScreen() {
           keyExtractor={(item) => item.key}
           numColumns={2}
           columnWrapperStyle={styles.row}
-          contentContainerStyle={styles.listContent}
+          contentContainerStyle={[
+            styles.listContent,
+            totalItems > 0 && styles.listContentWithCart,
+          ]}
           contentInsetAdjustmentBehavior="automatic"
           showsVerticalScrollIndicator={false}
           ListHeaderComponent={
             <View style={styles.headerBlock}>
-              <View style={styles.headerTopRow}>
-                <Text style={styles.categoryTitle}>{category.name}</Text>
-                <Text style={styles.cartBadge}>Basket: {totalCount}</Text>
-              </View>
+              <Text style={styles.categoryTitle}>{category.name}</Text>
               <Text style={styles.countText}>
                 {categoryProducts.length}{' '}
                 {categoryProducts.length === 1 ? 'item' : 'items'} available
@@ -178,6 +177,8 @@ export default function CategoryScreen() {
           </Pressable>
         </View>
       )}
+
+      <FloatingCartBar />
     </SafeAreaView>
   );
 }
@@ -223,6 +224,9 @@ const styles = StyleSheet.create({
     paddingTop: 18,
     paddingBottom: 28,
     flexGrow: 1,
+  },
+  listContentWithCart: {
+    paddingBottom: 100,
   },
   headerBlock: {
     marginBottom: 16,

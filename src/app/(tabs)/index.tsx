@@ -14,14 +14,14 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import CategoryCard from '@/components/CategoryCard';
+import FloatingCartBar from '@/components/FloatingCartBar';
 import { useCart } from '@/context/CartContext';
 import type { Category } from '@/types/category';
 import { supabase } from '../../../utils/supabase';
 
 export default function HomeScreen() {
   const router = useRouter();
-  const { cartItems } = useCart();
-  const totalCount = cartItems.reduce((sum, item) => sum + item.count, 0);
+  const { totalItems } = useCart();
   const [searchQuery, setSearchQuery] = useState('');
   const [categoryList, setCategoryList] = useState<Category[]>([]);
   const [loading, setLoading] = useState(true);
@@ -131,14 +131,14 @@ export default function HomeScreen() {
 
       <ScrollView
         style={styles.scrollView}
-        contentContainerStyle={styles.scrollContent}
+        contentContainerStyle={[
+          styles.scrollContent,
+          totalItems > 0 && styles.scrollContentWithCart,
+        ]}
         showsVerticalScrollIndicator={false}
         keyboardShouldPersistTaps="handled">
         <View style={styles.categorySection}>
-          <View style={styles.sectionHeaderRow}>
-            <Text style={styles.sectionTitle}>Shop by Category</Text>
-            <Text style={styles.cartBadge}>Basket: {totalCount}</Text>
-          </View>
+          <Text style={styles.sectionTitle}>Shop by Category</Text>
           <Text style={styles.sectionSubtitle}>
             Tap a category to explore everyday campus essentials.
           </Text>
@@ -168,6 +168,8 @@ export default function HomeScreen() {
           )}
         </View>
       </ScrollView>
+
+      <FloatingCartBar bottomOffset={72} />
     </SafeAreaView>
   );
 }
@@ -284,7 +286,10 @@ const styles = StyleSheet.create({
     backgroundColor: '#F8FAFC',
   },
   scrollContent: {
-    paddingBottom: 32,
+    paddingBottom: 96,
+  },
+  scrollContentWithCart: {
+    paddingBottom: 170,
   },
   categorySection: {
     paddingHorizontal: 20,
