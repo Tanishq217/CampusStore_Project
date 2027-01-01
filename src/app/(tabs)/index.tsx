@@ -88,7 +88,7 @@ export default function HomeScreen() {
               styles.avatarCircle,
               pressed && styles.avatarPressed,
             ]}
-            onPress={() => router.push('/signup')}
+            onPress={() => router.push('/profile')}
             accessibilityRole="button"
             accessibilityLabel="Open account">
             <Text style={styles.avatarText}>CS</Text>

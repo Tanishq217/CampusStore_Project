@@ -188,5 +188,5 @@ Redacted Data API verification (`<SUPABASE_URL>` and `<SUPABASE_PUBLISHABLE_KEY>
 | Grid & accessibility | Inspect odd (`3`) and even (`2`) product grids and button labels | Equal-width cards, `₹` two-decimal totals, `hitSlop`, and descriptive `accessibilityLabel`s |
 
 ## Recent Changes
-- Connected `src/app/signup.tsx` to `supabase.auth.signUp` (passing `options.data.full_name`) and `supabase.auth.signInWithPassword`, with pending loading state, duplicate-submit guard, password clearing, and session verification before navigating to `/profile`.
-- Added a placeholder `src/app/profile.tsx` route for authenticated redirects and handled no-session confirmation responses cleanly.
+- Replaced the placeholder `src/app/profile.tsx` with a protected profile screen using `getSession()` and `getUser()` to display server-verified student details (`full_name`, `email`, initials, and account creation date) with loading, session-error, and network-retry states.
+- Updated the Home account button to open `/profile`, redirecting unauthenticated guests to `/signup`.
