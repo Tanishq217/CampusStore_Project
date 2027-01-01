@@ -187,6 +187,13 @@ Redacted Data API verification (`<SUPABASE_URL>` and `<SUPABASE_PUBLISHABLE_KEY>
 | Catalogue resilience | Open empty category, `/category/999`, and offline/missing `.env` states | Distinct empty, not-found, and error UIs render without mock fallbacks |
 | Grid & accessibility | Inspect odd (`3`) and even (`2`) product grids and button labels | Equal-width cards, `₹` two-decimal totals, `hitSlop`, and descriptive `accessibilityLabel`s |
 
+## Authentication & Session Lifecycle
+
+- **Client persistence (`utils/supabase.ts`):** Uses `@react-native-async-storage/async-storage` with `persistSession: true`, `autoRefreshToken: true`, and `detectSessionInUrl: false` on native (`Platform.OS !== 'web'`).
+- **Foreground token refresh (`src/app/_layout.tsx`):** Subscribes to `AppState` changes so `startAutoRefresh()` runs while the app is active and `stopAutoRefresh()` runs on background/cleanup.
+- **Route protection (`src/app/profile.tsx`):** Checks `getSession()` on focus via `useFocusEffect`, verifies identity with `getUser()`, redirects guests to `/signup`, and runs `signOut({ scope: 'local' })` + `clearCart()` on logout so switching accounts never exposes a previous shopper's profile or basket.
+- **Session vs. cart persistence:** Supabase Auth sessions persist locally across app restarts via `AsyncStorage` (convenient for development; production apps should pair this with encrypted OS keychain/SecureStore hardening), whereas the shopping basket stays in memory only and resets on cold restart or logout.
+
 ## Recent Changes
-- Replaced the placeholder `src/app/profile.tsx` with a protected profile screen using `getSession()` and `getUser()` to display server-verified student details (`full_name`, `email`, initials, and account creation date) with loading, session-error, and network-retry states.
-- Updated the Home account button to open `/profile`, redirecting unauthenticated guests to `/signup`.
+- Configured `AsyncStorage`-backed session persistence and `autoRefreshToken` in `utils/supabase.ts` plus `AppState` refresh lifecycle in `src/app/_layout.tsx`.
+- Updated `src/app/profile.tsx` to re-verify sessions on focus, sign out with `scope: 'local'`, clear the in-memory cart, and redirect to `/signup`.

@@ -1,7 +1,7 @@
 import type { User } from '@supabase/supabase-js';
-import { Stack, useRouter } from 'expo-router';
+import { Stack, useFocusEffect, useRouter } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
-import { useEffect, useState } from 'react';
+import { useCallback, useState } from 'react';
 import {
   ActivityIndicator,
   Pressable,
@@ -12,6 +12,7 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { useCart } from '@/context/CartContext';
 import { supabase } from '../../utils/supabase';
 
 function getInitials(name: string, email?: string): string {
@@ -41,85 +42,115 @@ function formatCreatedAt(value?: string): string {
 
 export default function ProfileScreen() {
   const router = useRouter();
+  const { clearCart } = useCart();
   const [user, setUser] = useState<User | null>(null);
   const [loading, setLoading] = useState(true);
   const [errorKind, setErrorKind] = useState<'none' | 'config' | 'session' | 'network'>('none');
   const [errorMessage, setErrorMessage] = useState('');
+  const [logoutError, setLogoutError] = useState('');
+  const [signingOut, setSigningOut] = useState(false);
   const [reloadTick, setReloadTick] = useState(0);
 
-  useEffect(() => {
-    let active = true;
+  useFocusEffect(
+    useCallback(() => {
+      let active = true;
 
-    async function loadProfile() {
-      setLoading(true);
-      setErrorKind('none');
-      setErrorMessage('');
-      setUser(null);
+      async function loadProfile() {
+        setLoading(true);
+        setErrorKind('none');
+        setErrorMessage('');
+        setLogoutError('');
+        setUser(null);
 
-      if (!supabase) {
-        if (!active) return;
-        setErrorKind('config');
-        setErrorMessage('Supabase is not configured. Check your .env file.');
-        setLoading(false);
+        if (!supabase) {
+          if (!active) return;
+          setErrorKind('config');
+          setErrorMessage('Supabase is not configured. Check your .env file.');
+          setLoading(false);
+          return;
+        }
+
+        try {
+          const { data: sessionData, error: sessionError } =
+            await supabase.auth.getSession();
+
+          if (!active) return;
+
+          if (sessionError) {
+            setErrorKind('session');
+            setErrorMessage(sessionError.message);
+            setLoading(false);
+            return;
+          }
+
+          if (!sessionData.session) {
+            setLoading(false);
+            router.replace('/signup');
+            return;
+          }
+
+          const { data: userData, error: userError } = await supabase.auth.getUser();
+
+          if (!active) return;
+
+          if (userError || !userData.user) {
+            const message = userError?.message ?? 'Session is no longer valid.';
+            const isAuthIssue =
+              userError?.status === 401 ||
+              userError?.status === 403 ||
+              /jwt|session|token|expired|invalid/i.test(message);
+
+            setErrorKind(isAuthIssue ? 'session' : 'network');
+            setErrorMessage(message);
+            setLoading(false);
+            return;
+          }
+
+          setUser(userData.user);
+          setLoading(false);
+        } catch (err) {
+          if (!active) return;
+          setErrorKind('network');
+          setErrorMessage(
+            err instanceof Error
+              ? err.message
+              : 'Unable to reach CampusStore authentication.'
+          );
+          setLoading(false);
+        }
+      }
+
+      void loadProfile();
+
+      return () => {
+        active = false;
+      };
+    }, [reloadTick, router])
+  );
+
+  const handleSignOut = async () => {
+    if (signingOut || !supabase) return;
+    setSigningOut(true);
+    setLogoutError('');
+
+    try {
+      const { error } = await supabase.auth.signOut({ scope: 'local' });
+      if (error) {
+        setLogoutError(error.message);
         return;
       }
 
-      try {
-        const { data: sessionData, error: sessionError } =
-          await supabase.auth.getSession();
-
-        if (!active) return;
-
-        if (sessionError) {
-          setErrorKind('session');
-          setErrorMessage(sessionError.message);
-          setLoading(false);
-          return;
-        }
-
-        if (!sessionData.session) {
-          setLoading(false);
-          router.replace('/signup');
-          return;
-        }
-
-        const { data: userData, error: userError } = await supabase.auth.getUser();
-
-        if (!active) return;
-
-        if (userError || !userData.user) {
-          const message = userError?.message ?? 'Session is no longer valid.';
-          const isAuthIssue =
-            userError?.status === 401 ||
-            userError?.status === 403 ||
-            /jwt|session|token|expired|invalid/i.test(message);
-
-          setErrorKind(isAuthIssue ? 'session' : 'network');
-          setErrorMessage(message);
-          setLoading(false);
-          return;
-        }
-
-        setUser(userData.user);
-        setLoading(false);
-      } catch (err) {
-        if (!active) return;
-        setErrorKind('network');
-        setErrorMessage(
-          err instanceof Error
-            ? err.message
-            : 'Unable to reach CampusStore authentication.'
-        );
-        setLoading(false);
-      }
+      setUser(null);
+      clearCart();
+      router.replace('/signup');
+    } catch (err) {
+      setLogoutError(
+        err instanceof Error ? err.message : 'Unable to sign out. Please try again.'
+      );
+    } finally {
+      setSigningOut(false);
     }
-
-    void loadProfile();
-
-    return () => {
-      active = false;
-    };
-  }, [reloadTick, router]);
+  };
 
   const rawName =
     typeof user?.user_metadata?.full_name === 'string'
@@ -213,15 +244,42 @@ export default function ProfileScreen() {
             </View>
           </View>
 
+          {!!logoutError && (
+            <View style={styles.logoutErrorBox} accessibilityLiveRegion="polite">
+              <Text style={styles.logoutErrorText}>{logoutError}</Text>
+            </View>
+          )}
+
           <Pressable
             style={({ pressed }) => [
               styles.homeBtn,
               pressed && styles.primaryBtnPressed,
             ]}
             onPress={() => router.replace('/')}
+            disabled={signingOut}
             accessibilityRole="button"
             accessibilityLabel="Browse store">
             <Text style={styles.primaryBtnText}>Browse CampusStore</Text>
+          </Pressable>
+
+          <Pressable
+            style={({ pressed }) => [
+              styles.logoutBtn,
+              signingOut && styles.disabledBtn,
+              pressed && !signingOut && styles.logoutBtnPressed,
+            ]}
+            onPress={handleSignOut}
+            disabled={signingOut}
+            accessibilityRole="button"
+            accessibilityLabel="Sign out">
+            {signingOut ? (
+              <View style={styles.loadingRow}>
+                <ActivityIndicator size="small" color="#DC2626" />
+                <Text style={styles.logoutBtnText}>Signing out...</Text>
+              </View>
+            ) : (
+              <Text style={styles.logoutBtnText}>Sign Out</Text>
+            )}
           </Pressable>
         </ScrollView>
       ) : null}
@@ -275,7 +333,7 @@ const styles = StyleSheet.create({
   },
   scrollContent: {
     padding: 20,
-    gap: 16,
+    gap: 14,
   },
   profileCard: {
     backgroundColor: '#FFFFFF',
@@ -331,12 +389,49 @@ const styles = StyleSheet.create({
     fontWeight: '600',
     color: '#0F172A',
   },
+  logoutErrorBox: {
+    backgroundColor: '#FEF2F2',
+    borderWidth: 1,
+    borderColor: '#FECACA',
+    borderRadius: 10,
+    padding: 12,
+  },
+  logoutErrorText: {
+    fontSize: 13,
+    color: '#B91C1C',
+    textAlign: 'center',
+  },
   homeBtn: {
     backgroundColor: '#1E3A8A',
     borderRadius: 12,
     height: 50,
     alignItems: 'center',
     justifyContent: 'center',
+  },
+  logoutBtn: {
+    borderWidth: 1,
+    borderColor: '#DC2626',
+    backgroundColor: '#FEF2F2',
+    borderRadius: 12,
+    height: 50,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  logoutBtnPressed: {
+    backgroundColor: '#FEE2E2',
+  },
+  disabledBtn: {
+    opacity: 0.7,
+  },
+  loadingRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+  },
+  logoutBtnText: {
+    color: '#DC2626',
+    fontSize: 15,
+    fontWeight: '700',
   },
   primaryBtn: {
     backgroundColor: '#1E3A8A',
