@@ -25,7 +25,7 @@ type GridItem = {
 export default function CategoryScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const router = useRouter();
-  const { cartItems, addToCart } = useCart();
+  const { cartItems, addToCart, decrementQuantity, getProductCount } = useCart();
 
   const [category, setCategory] = useState<Category | undefined>();
   const [categoryProducts, setCategoryProducts] = useState<Product[]>([]);
@@ -102,10 +102,6 @@ export default function CategoryScreen() {
     gridItems.push({ key: 'empty-column', product: null });
   }
 
-  const handleAdd = (product: Product) => {
-    addToCart(product);
-  };
-
   const totalCount = cartItems.reduce((sum, item) => sum + item.count, 0);
 
   return (
@@ -149,7 +145,12 @@ export default function CategoryScreen() {
           renderItem={({ item }) => (
             <View style={styles.productWrapper}>
               {item.product ? (
-                <ProductCard product={item.product} onAdd={handleAdd} />
+                <ProductCard
+                  product={item.product}
+                  count={getProductCount(item.product.id)}
+                  onAdd={addToCart}
+                  onDecrement={decrementQuantity}
+                />
               ) : null}
             </View>
           )}

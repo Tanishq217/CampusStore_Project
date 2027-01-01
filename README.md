@@ -165,5 +165,5 @@ Redacted Data API verification (`<SUPABASE_URL>` and `<SUPABASE_PUBLISHABLE_KEY>
 | ![Empty category](docs/screenshots/empty-category.png) | ![Category not found](docs/screenshots/not-found.png) |
 
 ## Recent Changes
-- Added `src/types/cart.ts` (`CartItem`) and `src/context/CartContext.tsx` (`CartProvider`, `useCart`) wrapping the root Stack in `src/app/_layout.tsx`.
-- Replaced the `ADD` alert on `ProductCard` with immutable `addToCart` updates and added a live basket count indicator across Home and category screens.
+- Implemented `decrementQuantity` in `CartContext` so decrementing a single unit removes the item from state cleanly and unknown IDs remain a no-op.
+- Updated `ProductCard` to switch from `ADD` to an inline `- / count / +` stepper driven directly by `getProductCount(id)` with accessible button labels.

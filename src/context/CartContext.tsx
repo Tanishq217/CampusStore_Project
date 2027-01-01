@@ -6,6 +6,7 @@ import type { Product } from '@/types/product';
 type CartContextValue = {
   cartItems: CartItem[];
   addToCart: (product: Product) => void;
+  decrementQuantity: (productId: string) => void;
   getProductCount: (productId: string) => number;
 };
 
@@ -28,6 +29,20 @@ export function CartProvider({ children }: { children: ReactNode }) {
     });
   };
 
+  const decrementQuantity = (productId: string) => {
+    setCartItems((prev) => {
+      const existing = prev.find((item) => item.product.id === productId);
+      if (!existing) return prev;
+      return prev
+        .map((item) =>
+          item.product.id === productId
+            ? { ...item, count: item.count - 1 }
+            : item
+        )
+        .filter((item) => item.count > 0);
+    });
+  };
+
   const getProductCount = (productId: string) => {
     const match = cartItems.find((item) => item.product.id === productId);
     return match ? match.count : 0;
@@ -38,6 +53,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
       value={{
         cartItems,
         addToCart,
+        decrementQuantity,
         getProductCount,
       }}>
       {children}
