@@ -165,6 +165,5 @@ Redacted Data API verification (`<SUPABASE_URL>` and `<SUPABASE_PUBLISHABLE_KEY>
 | ![Empty category](docs/screenshots/empty-category.png) | ![Category not found](docs/screenshots/not-found.png) |
 
 ## Recent Changes
-- Moved `Product` into `src/types/product.ts` using `category_id` and removed all local mock data files (`src/data/`).
-- Updated `src/app/category/[id].tsx` to fetch category details (`maybeSingle`) and filtered products (`eq`) concurrently via `Promise.all`, normalize IDs and prices, distinguish loading/error/empty/not-found states, and keep odd-count two-column cards equal width with a layout-only spacer cell.
-- Updated `README.md` with full architecture, schema, security model, setup instructions, limitations, test scenarios, and live screenshots.
+- Added `src/types/cart.ts` (`CartItem`) and `src/context/CartContext.tsx` (`CartProvider`, `useCart`) wrapping the root Stack in `src/app/_layout.tsx`.
+- Replaced the `ADD` alert on `ProductCard` with immutable `addToCart` updates and added a live basket count indicator across Home and category screens.

@@ -14,11 +14,14 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import CategoryCard from '@/components/CategoryCard';
+import { useCart } from '@/context/CartContext';
 import type { Category } from '@/types/category';
 import { supabase } from '../../../utils/supabase';
 
 export default function HomeScreen() {
   const router = useRouter();
+  const { cartItems } = useCart();
+  const totalCount = cartItems.reduce((sum, item) => sum + item.count, 0);
   const [searchQuery, setSearchQuery] = useState('');
   const [categoryList, setCategoryList] = useState<Category[]>([]);
   const [loading, setLoading] = useState(true);
@@ -132,7 +135,10 @@ export default function HomeScreen() {
         showsVerticalScrollIndicator={false}
         keyboardShouldPersistTaps="handled">
         <View style={styles.categorySection}>
-          <Text style={styles.sectionTitle}>Shop by Category</Text>
+          <View style={styles.sectionHeaderRow}>
+            <Text style={styles.sectionTitle}>Shop by Category</Text>
+            <Text style={styles.cartBadge}>Basket: {totalCount}</Text>
+          </View>
           <Text style={styles.sectionSubtitle}>
             Tap a category to explore everyday campus essentials.
           </Text>
@@ -289,6 +295,21 @@ const styles = StyleSheet.create({
     fontWeight: '700',
     color: '#0F172A',
     marginBottom: 4,
+  },
+  sectionHeaderRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+  },
+  cartBadge: {
+    backgroundColor: '#DBEAFE',
+    color: '#1E3A8A',
+    fontSize: 12,
+    fontWeight: '700',
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+    borderRadius: 999,
+    overflow: 'hidden',
   },
   sectionSubtitle: {
     fontSize: 13,

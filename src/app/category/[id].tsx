@@ -3,7 +3,6 @@ import { StatusBar } from 'expo-status-bar';
 import { useEffect, useState } from 'react';
 import {
   ActivityIndicator,
-  Alert,
   FlatList,
   Pressable,
   StyleSheet,
@@ -13,6 +12,7 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import ProductCard from '@/components/ProductCard';
+import { useCart } from '@/context/CartContext';
 import type { Category } from '@/types/category';
 import type { Product } from '@/types/product';
 import { supabase } from '../../../utils/supabase';
@@ -25,6 +25,7 @@ type GridItem = {
 export default function CategoryScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const router = useRouter();
+  const { cartItems, addToCart } = useCart();
 
   const [category, setCategory] = useState<Category | undefined>();
   const [categoryProducts, setCategoryProducts] = useState<Product[]>([]);
@@ -102,11 +103,10 @@ export default function CategoryScreen() {
   }
 
   const handleAdd = (product: Product) => {
-    Alert.alert(
-      'Coming Soon',
-      `Cart functionality for ${product.name} is coming soon!`
-    );
+    addToCart(product);
   };
+
+  const totalCount = cartItems.reduce((sum, item) => sum + item.count, 0);
 
   return (
     <SafeAreaView style={styles.container} edges={['bottom', 'left', 'right']}>
@@ -136,7 +136,10 @@ export default function CategoryScreen() {
           showsVerticalScrollIndicator={false}
           ListHeaderComponent={
             <View style={styles.headerBlock}>
-              <Text style={styles.categoryTitle}>{category.name}</Text>
+              <View style={styles.headerTopRow}>
+                <Text style={styles.categoryTitle}>{category.name}</Text>
+                <Text style={styles.cartBadge}>Basket: {totalCount}</Text>
+              </View>
               <Text style={styles.countText}>
                 {categoryProducts.length}{' '}
                 {categoryProducts.length === 1 ? 'item' : 'items'} available
@@ -222,6 +225,22 @@ const styles = StyleSheet.create({
   },
   headerBlock: {
     marginBottom: 16,
+  },
+  headerTopRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    gap: 8,
+  },
+  cartBadge: {
+    backgroundColor: '#DBEAFE',
+    color: '#1E3A8A',
+    fontSize: 12,
+    fontWeight: '700',
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+    borderRadius: 999,
+    overflow: 'hidden',
   },
   categoryTitle: {
     fontSize: 22,
