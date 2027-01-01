@@ -2,6 +2,7 @@ import { Stack, useRouter } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useState } from 'react';
 import {
+  ActivityIndicator,
   KeyboardAvoidingView,
   Platform,
   Pressable,
@@ -12,6 +13,8 @@ import {
   View,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+
+import { supabase } from '../../utils/supabase';
 
 type AuthMode = 'signup' | 'signin';
 
@@ -26,9 +29,10 @@ export default function SignupScreen() {
   const [confirmPassword, setConfirmPassword] = useState('');
   const [formError, setFormError] = useState('');
   const [statusMessage, setStatusMessage] = useState('');
+  const [submitting, setSubmitting] = useState(false);
 
   const switchMode = (nextMode: AuthMode) => {
-    if (nextMode === mode) return;
+    if (nextMode === mode || submitting) return;
     setMode(nextMode);
     setPassword('');
     setConfirmPassword('');
@@ -36,7 +40,9 @@ export default function SignupScreen() {
     setStatusMessage('');
   };
 
-  const handleSubmit = () => {
+  const handleSubmit = async () => {
+    if (submitting) return;
+
     setFormError('');
     setStatusMessage('');
 
@@ -69,11 +75,67 @@ export default function SignupScreen() {
       }
     }
 
-    setStatusMessage(
-      mode === 'signup'
-        ? `Form validated for ${trimmedName} (${trimmedEmail}). Authentication connects next.`
-        : `Sign-in details validated for ${trimmedEmail}. Authentication connects next.`
-    );
+    if (!supabase) {
+      setFormError('Supabase is not configured. Check your .env file.');
+      return;
+    }
+
+    setSubmitting(true);
+
+    try {
+      if (mode === 'signup') {
+        const { data, error } = await supabase.auth.signUp({
+          email: trimmedEmail,
+          password,
+          options: {
+            data: {
+              full_name: trimmedName,
+            },
+          },
+        });
+
+        if (error) {
+          setFormError(error.message);
+          return;
+        }
+
+        setPassword('');
+        setConfirmPassword('');
+
+        if (data.session) {
+          router.replace('/profile');
+        } else {
+          setStatusMessage(
+            'Account created, but no active session was returned. Please check your email to confirm your account before signing in.'
+          );
+        }
+      } else {
+        const { data, error } = await supabase.auth.signInWithPassword({
+          email: trimmedEmail,
+          password,
+        });
+
+        if (error) {
+          setFormError(error.message);
+          return;
+        }
+
+        if (!data.session) {
+          setFormError('Sign in succeeded without an active session. Please verify your email and try again.');
+          return;
+        }
+
+        setPassword('');
+        setConfirmPassword('');
+        router.replace('/profile');
+      }
+    } catch (err) {
+      const message =
+        err instanceof Error ? err.message : 'Network error. Please try again.';
+      setFormError(message);
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   return (
@@ -110,6 +172,7 @@ export default function SignupScreen() {
                   mode === 'signup' && styles.modeTabActive,
                 ]}
                 onPress={() => switchMode('signup')}
+                disabled={submitting}
                 accessibilityRole="tab"
                 accessibilityState={{ selected: mode === 'signup' }}
                 accessibilityLabel="Sign Up mode">
@@ -128,6 +191,7 @@ export default function SignupScreen() {
                   mode === 'signin' && styles.modeTabActive,
                 ]}
                 onPress={() => switchMode('signin')}
+                disabled={submitting}
                 accessibilityRole="tab"
                 accessibilityState={{ selected: mode === 'signin' }}
                 accessibilityLabel="Sign In mode">
@@ -150,6 +214,7 @@ export default function SignupScreen() {
                   placeholderTextColor="#94A3B8"
                   value={fullName}
                   onChangeText={setFullName}
+                  editable={!submitting}
                   autoCapitalize="words"
                   autoCorrect={false}
                   returnKeyType="next"
@@ -166,6 +231,7 @@ export default function SignupScreen() {
                 placeholderTextColor="#94A3B8"
                 value={email}
                 onChangeText={setEmail}
+                editable={!submitting}
                 keyboardType="email-address"
                 autoCapitalize="none"
                 autoCorrect={false}
@@ -184,6 +250,7 @@ export default function SignupScreen() {
                 placeholderTextColor="#94A3B8"
                 value={password}
                 onChangeText={setPassword}
+                editable={!submitting}
                 secureTextEntry
                 autoCapitalize="none"
                 autoCorrect={false}
@@ -201,6 +268,7 @@ export default function SignupScreen() {
                   placeholderTextColor="#94A3B8"
                   value={confirmPassword}
                   onChangeText={setConfirmPassword}
+                  editable={!submitting}
                   secureTextEntry
                   autoCapitalize="none"
                   autoCorrect={false}
@@ -225,21 +293,33 @@ export default function SignupScreen() {
             <Pressable
               style={({ pressed }) => [
                 styles.submitBtn,
-                pressed && styles.submitBtnPressed,
+                submitting && styles.submitBtnDisabled,
+                pressed && !submitting && styles.submitBtnPressed,
               ]}
               onPress={handleSubmit}
+              disabled={submitting}
               accessibilityRole="button"
               accessibilityLabel={
                 mode === 'signup' ? 'Create account' : 'Sign in'
               }>
-              <Text style={styles.submitBtnText}>
-                {mode === 'signup' ? 'Create Account' : 'Sign In'}
-              </Text>
+              {submitting ? (
+                <View style={styles.loadingRow}>
+                  <ActivityIndicator size="small" color="#FFFFFF" />
+                  <Text style={styles.submitBtnText}>
+                    {mode === 'signup' ? 'Creating account...' : 'Signing in...'}
+                  </Text>
+                </View>
+              ) : (
+                <Text style={styles.submitBtnText}>
+                  {mode === 'signup' ? 'Create Account' : 'Sign In'}
+                </Text>
+              )}
             </Pressable>
 
             <Pressable
               style={styles.backLink}
               onPress={() => router.back()}
+              disabled={submitting}
               accessibilityRole="button"
               accessibilityLabel="Back to store">
               <Text style={styles.backLinkText}>Back to Store</Text>
@@ -368,8 +448,16 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     marginTop: 6,
   },
+  submitBtnDisabled: {
+    opacity: 0.7,
+  },
   submitBtnPressed: {
     backgroundColor: '#172554',
+  },
+  loadingRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
   },
   submitBtnText: {
     color: '#FFFFFF',

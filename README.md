@@ -188,5 +188,5 @@ Redacted Data API verification (`<SUPABASE_URL>` and `<SUPABASE_PUBLISHABLE_KEY>
 | Grid & accessibility | Inspect odd (`3`) and even (`2`) product grids and button labels | Equal-width cards, `₹` two-decimal totals, `hitSlop`, and descriptive `accessibilityLabel`s |
 
 ## Recent Changes
-- Added `src/app/signup.tsx` with conditional Sign Up / Sign In modes, controlled inputs, masked password fields, client-side validation (preserving exact password characters), keyboard-aware scrolling, and mode-switch state resets.
-- Wired the Home account button to open `/signup`.
+- Connected `src/app/signup.tsx` to `supabase.auth.signUp` (passing `options.data.full_name`) and `supabase.auth.signInWithPassword`, with pending loading state, duplicate-submit guard, password clearing, and session verification before navigating to `/profile`.
+- Added a placeholder `src/app/profile.tsx` route for authenticated redirects and handled no-session confirmation responses cleanly.
