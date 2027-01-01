@@ -300,7 +300,7 @@ export default function SignupScreen() {
               disabled={submitting}
               accessibilityRole="button"
               accessibilityLabel={
-                mode === 'signup' ? 'Create account' : 'Sign in'
+                mode === 'signup' ? 'Create Account' : 'Sign In'
               }>
               {submitting ? (
                 <View style={styles.loadingRow}>
