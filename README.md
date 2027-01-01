@@ -164,6 +164,29 @@ Redacted Data API verification (`<SUPABASE_URL>` and `<SUPABASE_PUBLISHABLE_KEY>
 |---|---|
 | ![Empty category](docs/screenshots/empty-category.png) | ![Category not found](docs/screenshots/not-found.png) |
 
+## Cart State & Architecture
+
+- **Provider placement:** `CartProvider` (`src/context/CartContext.tsx`) wraps the root `Stack` in `src/app/_layout.tsx` so cart state persists across tab switches, category navigation, and `/cart`.
+- **State shape:** `cartItems: CartItem[]` where each `CartItem` stores `{ product: Product; count: number }`. `product.quantity` holds the catalog package size (for example, `"200 pages"` or `"750 ml"`), while `count` holds the selected basket quantity.
+- **Action contracts:**
+  - `addToCart(product)` increments `count` if `product.id` already exists or appends `{ product, count: 1 }` using functional `setCartItems((prev) => ...)`.
+  - `decrementQuantity(productId)` reduces `count` by 1 and removes the row when `count` reaches `0` (unknown IDs are a no-op).
+  - `removeFromCart(productId)` removes the matching row by `product.id`.
+  - `clearCart()` resets `cartItems` to `[]`.
+  - `getProductCount(productId)` returns the selected `count` (or `0` when absent).
+- **Derived totals:** `totalItems` and `totalAmount` are computed directly from `cartItems` with `.reduce()` rather than stored in separate `useState` hooks.
+- **In-memory persistence:** `cartItems` lives in React state in memory only, so a cold app restart resets the basket while leaving Supabase catalog tables untouched.
+
+## Regression Matrix
+
+| Area | Verification Check | Outcome |
+|---|---|---|
+| Cross-category cart sync | Add items from two categories, switch tabs, and navigate back | `ProductCard`, `FloatingCartBar`, and `CartScreen` stay in sync |
+| Rapid stepper presses | Repeatedly tap `+` and `-` on `ProductCard` and `CartItemRow` | Functional state updates preserve exact counts without stale closures |
+| Remove & clear safety | Remove one row, cancel `Clear Cart`, then confirm `Clear Cart` | Removing updates totals cleanly; confirming clears items, hides `FloatingCartBar`, and resets cards to `ADD` |
+| Catalogue resilience | Open empty category, `/category/999`, and offline/missing `.env` states | Distinct empty, not-found, and error UIs render without mock fallbacks |
+| Grid & accessibility | Inspect odd (`3`) and even (`2`) product grids and button labels | Equal-width cards, `₹` two-decimal totals, `hitSlop`, and descriptive `accessibilityLabel`s |
+
 ## Recent Changes
-- Added `removeFromCart` and `clearCart` to `CartContext` and created `src/components/CartItemRow.tsx`.
-- Replaced the `/cart` placeholder with an interactive `FlatList` cart screen featuring line totals, derived footer summary, clear-cart confirmation dialog, and an empty state with `Start Shopping` navigation.
+- Hardened `ProductCard` and `CartItemRow` touch targets (`hitSlop={6}`), single-line price layout (`flexShrink: 0`), and functional state invariants across the shopping flow.
+- Documented `CartContext` state shape, action contracts, derived totals, in-memory lifecycle, and regression verification in `README.md`.

@@ -43,12 +43,15 @@ export default function ProductCard({
       <Text style={styles.quantity}>{product.quantity}</Text>
 
       <View style={styles.footerRow}>
-        <Text style={styles.price}>₹{product.price}</Text>
+        <Text style={styles.price} numberOfLines={1}>
+          ₹{product.price}
+        </Text>
 
         {count === 0 ? (
           <Pressable
             style={({ pressed }) => [styles.addButton, pressed && styles.addButtonPressed]}
             onPress={() => onAdd(product)}
+            hitSlop={6}
             accessibilityRole="button"
             accessibilityLabel={`Add ${product.name}`}>
             <Text style={styles.addText}>ADD</Text>
@@ -58,6 +61,7 @@ export default function ProductCard({
             <Pressable
               style={({ pressed }) => [styles.stepButton, pressed && styles.stepButtonPressed]}
               onPress={() => onDecrement(product.id)}
+              hitSlop={6}
               accessibilityRole="button"
               accessibilityLabel={`Decrease ${product.name} quantity`}>
               <Text style={styles.stepText}>-</Text>
@@ -72,6 +76,7 @@ export default function ProductCard({
             <Pressable
               style={({ pressed }) => [styles.stepButton, pressed && styles.stepButtonPressed]}
               onPress={() => onAdd(product)}
+              hitSlop={6}
               accessibilityRole="button"
               accessibilityLabel={`Increase ${product.name} quantity`}>
               <Text style={styles.stepText}>+</Text>
@@ -147,6 +152,7 @@ const styles = StyleSheet.create({
     borderRadius: 8,
     paddingHorizontal: 14,
     paddingVertical: 6,
+    flexShrink: 0,
   },
   addButtonPressed: {
     backgroundColor: '#DBEAFE',
@@ -163,6 +169,7 @@ const styles = StyleSheet.create({
     backgroundColor: '#1E3A8A',
     borderRadius: 8,
     overflow: 'hidden',
+    flexShrink: 0,
   },
   stepButton: {
     paddingHorizontal: 9,

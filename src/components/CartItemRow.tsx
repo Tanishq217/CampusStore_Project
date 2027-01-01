@@ -64,6 +64,7 @@ export default function CartItemRow({
             <Pressable
               onPress={() => onDecrement(product.id)}
               style={({ pressed }) => [styles.stepBtn, pressed && styles.stepPressed]}
+              hitSlop={6}
               accessibilityRole="button"
               accessibilityLabel={`Decrease ${product.name} quantity`}>
               <Text style={styles.stepText}>-</Text>
@@ -78,6 +79,7 @@ export default function CartItemRow({
             <Pressable
               onPress={() => onIncrement(product)}
               style={({ pressed }) => [styles.stepBtn, pressed && styles.stepPressed]}
+              hitSlop={6}
               accessibilityRole="button"
               accessibilityLabel={`Increase ${product.name} quantity`}>
               <Text style={styles.stepText}>+</Text>
